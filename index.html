@@ -93,8 +93,8 @@
 
   <div class="top-bar">
     <div class="logo-row">
-  <img src="./img/opengis.png" alt="OpenGIS Türkiye" />
-  <img src="./img/afetgis.jpg" alt="AfetGIS Türkiye" />
+  <img src="./opengis.png" alt="OpenGIS Türkiye" />
+  <img src="./afetgis.jpg" alt="AfetGIS Türkiye" />
 </div>
     <h1>Kadıköy AfetGIS — Takım 1</h1>
     <p>Bilgi kartı ve en yakın toplanma alanı rotası için haritada herhangi bir binaya tıklayın.</p>
@@ -233,7 +233,7 @@
 
       // Opsiyonel Mahalle Sınırları
       try {
-        const mRes = await fetch('./data/mahalleler.geojson');
+        const mRes = await fetch('./mahalleler.geojson');
         if (mRes.ok) {
           const mData = await mRes.json();
           map.addSource('mahalleler', { type: 'geojson', data: mData });
@@ -245,7 +245,7 @@
       } catch (e) {}
 
       // Binalar
-      const bRes = await fetch('./data/binalar.geojson');
+      const bRes = await fetch('./binalar.geojson');
       const bData = await bRes.json();
       map.addSource('binalar', { type: 'geojson', data: bData });
 
@@ -273,7 +273,7 @@
       });
 
       // Toplanma Alanları
-      const tRes = await fetch('./data/toplanma_alanlari.geojson');
+      const tRes = await fetch('./toplanma_alanlari.geojson');
       toplanmaData = await tRes.json();
       map.addSource('toplanma', { type: 'geojson', data: toplanmaData });
 
