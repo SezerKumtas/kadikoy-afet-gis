@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kadıköy AfetGIS — Tsunami Duyarlılığı & Tahliye Haritası</title>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body, html { height: 100%; width: 100%; overflow: hidden; }
+    #map { position: absolute; inset: 0; }
+
+    /* Üst Kontrol Paneli */
+    .top-bar {
+      position: absolute; top: 14px; left: 14px; z-index: 10;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px);
+      padding: 12px 16px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+      max-width: 340px;
+    }
+    .logo-row {
+  display: flex; align-items: center; justify-content: space-evenly;
+  gap: 0px; padding-bottom: 10px; margin-bottom: 10px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.logo-row img {
+  height: 77px; width: auto; object-fit: contain;
+}
+    .top-bar h1 { font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 4px; }
+    .top-bar p { font-size: 12px; color: #4b5563; margin-bottom: 10px; }
+    .mode-btns { display: flex; gap: 6px; }
+    .mode-btn {
+      flex: 1; padding: 6px 8px; font-size: 11px; font-weight: 600; border: 1px solid #d1d5db;
+      background: #f9fafb; color: #374151; border-radius: 6px; cursor: pointer; transition: 0.2s;
+    }
+    .mode-btn.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+
+    /* Lejant */
+    .legend {
+      position: absolute; bottom: 24px; left: 14px; z-index: 10;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px);
+      padding: 12px 14px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+      font-size: 12px; min-width: 190px;
+    }
+    .legend h4 { font-size: 12px; font-weight: 700; margin-bottom: 8px; color: #111827; }
+    .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; color: #374151; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.15); }
+    .swatch.circle { border-radius: 50%; background: #16a34a; border: 2px solid #fff; box-shadow: 0 0 0 1px #16a34a; }
+
+    /* Bina Bilgi Kartı */
+    .info-card {
+      position: absolute; top: 14px; right: 14px; z-index: 10; width: 320px;
+      background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(10px);
+      border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+      padding: 16px; display: none; flex-direction: column; gap: 10px;
+    }
+    .info-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .info-header h2 { font-size: 15px; font-weight: 700; color: #111827; }
+    .close-btn {
+      background: none; border: none; font-size: 18px; color: #6b7280; cursor: pointer; line-height: 1;
+    }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+      background: #e5e7eb; color: #1f2937;
+    }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; }
+    .info-box { background: #f3f4f6; padding: 8px; border-radius: 8px; }
+    .info-box span { display: block; font-size: 10px; color: #6b7280; text-transform: uppercase; }
+    .info-box strong { color: #111827; font-size: 12px; }
+
+    .target-box {
+      background: #ecfdf5; border: 1px solid #a7f3d0; padding: 10px; border-radius: 8px; font-size: 12px;
+    }
+    .target-box span { font-size: 10px; color: #047857; font-weight: 700; text-transform: uppercase; }
+    .target-box strong { display: block; color: #064e3b; font-size: 13px; margin: 2px 0; }
+    .route-stats { font-size: 12px; color: #1d4ed8; font-weight: 600; margin-top: 4px; }
+
+    .btn-group { display: flex; flex-direction: column; gap: 6px; }
+    .btn {
+      width: 100%; padding: 9px 12px; border: none; border-radius: 8px; font-size: 12px;
+      font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; transition: 0.2s;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-outline { background: #fff; color: #1f2937; border: 1px solid #d1d5db; }
+    .btn-outline:hover { background: #f3f4f6; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="top-bar">
+    <div class="logo-row">
+  <img src="./img/opengis.png" alt="OpenGIS Türkiye" />
+  <img src="./img/afetgis.jpg" alt="AfetGIS Türkiye" />
+</div>
+    <h1>Kadıköy AfetGIS — Takım 1</h1>
+    <p>Bilgi kartı ve en yakın toplanma alanı rotası için haritada herhangi bir binaya tıklayın.</p>
+    <div class="mode-btns">
+      <button class="mode-btn active" onclick="setMode('baskin_sin', this)">Duyarlılık</button>
+      <button class="mode-btn" onclick="setMode('erisim_sin', this)">Yaya Erişimi</button>
+      <button class="mode-btn" onclick="setMode('mudahale_o', this)">Öncelik</button>
+    </div>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="info-card" id="infoCard">
+    <div class="info-header">
+      <h2 id="binaBaslik">Bina Bilgisi</h2>
+      <button class="close-btn" onclick="closeCard()">&times;</button>
+    </div>
+    <div id="binaAdres" style="font-size:12px; color:#4b5563;"></div>
+    <div class="info-grid">
+      <div class="info-box"><span>Su Baskını Duyarlılığı</span><strong id="valDuyarlilik">-</strong></div>
+      <div class="info-box"><span>Yaya Erişim Süresi</span><strong id="valErisim">-</strong></div>
+      <div class="info-box"><span>Müdahale Önceliği</span><strong id="valOncelik">-</strong></div>
+      <div class="info-box"><span>Yapı Türü</span><strong id="valTur">-</strong></div>
+    </div>
+    <div class="target-box">
+      <span>En Yakın AFAD Toplanma Alanı</span>
+      <strong id="hedefAd">-</strong>
+      <div id="hedefMesafe" style="color:#065f46;"></div>
+      <div id="rotaBilgi" class="route-stats"></div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="btnRota">Haritada Yaya Rotası Çiz</button>
+      <a class="btn btn-outline" id="btnGoogleMaps" target="_blank" rel="noopener">Google Haritalar'da Yol Tarifi</a>
+    </div>
+  </div>
+
+  <script>
+    let toplanmaData = null;
+    let currentRouteCoords = null;
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+      center: [29.035, 40.980],
+      zoom: 13.8
+    });
+
+    map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+
+    const colorExpressions = {
+      baskin_sin: [
+        'match', ['get', 'baskin_sin'],
+        'Yüksek duyarlılık', '#dc2626',
+        'Orta duyarlılık', '#f59e0b',
+        'Düşük duyarlılık', '#eab308',
+        'Eşik dışı', '#9ca3af',
+        '#d1d5db'
+      ],
+      erisim_sin: [
+        'match', ['get', 'erisim_sin'],
+        '0-5 dakika', '#15803d',
+        '5-10 dakika', '#eab308',
+        '10-15 dakika', '#f97316',
+        'Erisim kapsami disi', '#dc2626',
+        '#9ca3af'
+      ],
+      mudahale_o: [
+        'match', ['get', 'mudahale_o'],
+        1, '#991b1b',
+        2, '#dc2626',
+        3, '#f59e0b',
+        4, '#3b82f6',
+        5, '#9ca3af',
+        '#d1d5db'
+      ]
+    };
+
+    const legends = {
+      baskin_sin: [
+        { label: 'Yüksek Duyarlılık (≤ 3m)', color: '#dc2626' },
+        { label: 'Orta Duyarlılık (3–5m)', color: '#f59e0b' },
+        { label: 'Düşük Duyarlılık (5–10m)', color: '#eab308' },
+        { label: 'Eşik Dışı (> 10m)', color: '#9ca3af' }
+      ],
+      erisim_sin: [
+        { label: '0–5 Dakika', color: '#15803d' },
+        { label: '5–10 Dakika', color: '#eab308' },
+        { label: '10–15 Dakika', color: '#f97316' },
+        { label: 'Erişim Kapsamı Dışı', color: '#dc2626' }
+      ],
+      mudahale_o: [
+        { label: '1. Derece (Çok Yüksek)', color: '#991b1b' },
+        { label: '2. Derece (Yüksek)', color: '#dc2626' },
+        { label: '3. Derece (Orta)', color: '#f59e0b' },
+        { label: '4. Derece (Düşük)', color: '#3b82f6' },
+        { label: '5. Derece (Çok Düşük)', color: '#9ca3af' }
+      ]
+    };
+
+    function updateLegend(mode) {
+      const titles = {
+        baskin_sin: 'Su Baskını Duyarlılığı',
+        erisim_sin: 'Yaya Erişilebilirliği',
+        mudahale_o: 'Müdahale Önceliği'
+      };
+      let html = `<h4>${titles[mode]}</h4>`;
+      legends[mode].forEach(item => {
+        html += `<div class="legend-item"><span class="swatch" style="background:${item.color}"></span>${item.label}</div>`;
+      });
+      html += `<div class="legend-item" style="margin-top:8px; padding-top:6px; border-top:1px solid #e5e7eb;">
+        <span class="swatch circle"></span>AFAD Toplanma Alanı</div>`;
+      document.getElementById('legend').innerHTML = html;
+    }
+
+    function setMode(mode, btn) {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (map.getLayer('binalar-fill')) {
+        map.setPaintProperty('binalar-fill', 'fill-color', colorExpressions[mode]);
+      }
+      updateLegend(mode);
+    }
+
+    function closeCard() {
+      document.getElementById('infoCard').style.display = 'none';
+      if (map.getSource('rota')) {
+        map.getSource('rota').setData({ type: 'FeatureCollection', features: [] });
+      }
+      if (map.getLayer('bina-secili')) {
+        map.setFilter('bina-secili', ['==', ['get', 'fid'], -1]);
+      }
+    }
+
+    map.on('load', async () => {
+      updateLegend('baskin_sin');
+
+      // Opsiyonel Mahalle Sınırları
+      try {
+        const mRes = await fetch('./data/mahalleler.geojson');
+        if (mRes.ok) {
+          const mData = await mRes.json();
+          map.addSource('mahalleler', { type: 'geojson', data: mData });
+          map.addLayer({
+            id: 'mahalleler-line', type: 'line', source: 'mahalleler',
+            paint: { 'line-color': '#1f2937', 'line-width': 2, 'line-dasharray': [3, 2] }
+          });
+        }
+      } catch (e) {}
+
+      // Binalar
+      const bRes = await fetch('./data/binalar.geojson');
+      const bData = await bRes.json();
+      map.addSource('binalar', { type: 'geojson', data: bData });
+
+      map.addLayer({
+        id: 'binalar-fill', type: 'fill', source: 'binalar',
+        paint: {
+          'fill-color': colorExpressions.baskin_sin,
+          'fill-opacity': 0.82,
+          'fill-outline-color': 'rgba(0,0,0,0.2)'
+        }
+      });
+
+      map.addLayer({
+        id: 'bina-secili', type: 'line', source: 'binalar',
+        filter: ['==', ['get', 'fid'], -1],
+        paint: { 'line-color': '#1d4ed8', 'line-width': 3 }
+      });
+
+      // Rota Katmanı
+      map.addSource('rota', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'rota-line', type: 'line', source: 'rota',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#2563eb', 'line-width': 5, 'line-opacity': 0.9 }
+      });
+
+      // Toplanma Alanları
+      const tRes = await fetch('./data/toplanma_alanlari.geojson');
+      toplanmaData = await tRes.json();
+      map.addSource('toplanma', { type: 'geojson', data: toplanmaData });
+
+      map.addLayer({
+        id: 'toplanma-nokta', type: 'circle', source: 'toplanma',
+        paint: {
+          'circle-radius': 8,
+          'circle-color': '#16a34a',
+          'circle-stroke-width': 2.5,
+          'circle-stroke-color': '#ffffff'
+        }
+      });
+
+      map.addLayer({
+        id: 'toplanma-etiket', type: 'symbol', source: 'toplanma',
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-size': 11,
+          'text-offset': [0, 1.3],
+          'text-anchor': 'top'
+        },
+        paint: { 'text-color': '#064e3b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 }
+      });
+
+      map.on('mouseenter', 'binalar-fill', () => map.getCanvas().style.cursor = 'pointer');
+      map.on('mouseleave', 'binalar-fill', () => map.getCanvas().style.cursor = '');
+
+      // Binaya Tıklama Olayı
+      map.on('click', 'binalar-fill', (e) => {
+        const feature = e.features[0];
+        const p = feature.properties;
+
+        map.setFilter('bina-secili', ['==', ['get', 'fid'], p.fid]);
+        map.getSource('rota').setData({ type: 'FeatureCollection', features: [] });
+        document.getElementById('rotaBilgi').textContent = '';
+
+        const baslik = p.name || `Yapı #${p.fid}`;
+        const adres = [p.addr_stree, p.addr_hou_2 ? `No: ${p.addr_hou_2}` : ''].filter(Boolean).join(', ');
+
+        document.getElementById('binaBaslik').textContent = baslik;
+        document.getElementById('binaAdres').textContent = adres || 'Adres bilgisi kayıtlı değil';
+        document.getElementById('valDuyarlilik').textContent = p.baskin_sin || 'Veri yok';
+        document.getElementById('valErisim').textContent = p.erisim_sin || 'Veri yok';
+        document.getElementById('valOncelik').textContent = p.mudahale_o ? `${p.mudahale_o}. Derece` : '-';
+        document.getElementById('valTur').textContent = p.building || '-';
+
+        // En yakın toplanma alanını Turf.js ile bul
+        const binaMerkez = turf.centroid(feature);
+        const enYakin = turf.nearestPoint(binaMerkez, toplanmaData);
+        const kusUcusuMetre = Math.round(turf.distance(binaMerkez, enYakin, { units: 'meters' }));
+
+        const [startLng, startLat] = binaMerkez.geometry.coordinates;
+        const [endLng, endLat] = enYakin.geometry.coordinates;
+
+        document.getElementById('hedefAd').textContent = enYakin.properties.name || 'AFAD Toplanma Alanı';
+        document.getElementById('hedefMesafe').textContent = `Kuş uçuşu mesafe: ~${kusUcusuMetre} m`;
+
+        currentRouteCoords = { startLng, startLat, endLng, endLat };
+        document.getElementById('btnGoogleMaps').href =
+          `https://www.google.com/maps/dir/?api=1&origin=${startLat},${startLng}&destination=${endLat},${endLng}&travelmode=walking`;
+
+        document.getElementById('infoCard').style.display = 'flex';
+      });
+
+      // OSRM Yaya Rotası Çizme
+      document.getElementById('btnRota').addEventListener('click', async () => {
+        if (!currentRouteCoords) return;
+        const { startLng, startLat, endLng, endLat } = currentRouteCoords;
+        const rotaBilgi = document.getElementById('rotaBilgi');
+        rotaBilgi.textContent = 'Rota hesaplanıyor...';
+
+        try {
+          const url = `https://router.project-osrm.org/route/v1/foot/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson`;
+          const res = await fetch(url);
+          const data = await res.json();
+
+          if (data.routes && data.routes.length > 0) {
+            const route = data.routes[0];
+            map.getSource('rota').setData({
+              type: 'Feature',
+              geometry: route.geometry
+            });
+
+            const mesafe = Math.round(route.distance);
+            const sure = Math.max(1, Math.round(route.distance / 66.7)); // ~4 km/sa yürüme hızı
+            rotaBilgi.textContent = `Yürüyüş Rotası: ${mesafe} m (~${sure} dk)`;
+
+            const bounds = new maplibregl.LngLatBounds();
+            route.geometry.coordinates.forEach(c => bounds.extend(c));
+            map.fitBounds(bounds, { padding: 80, maxZoom: 17 });
+          } else {
+            rotaBilgi.textContent = 'Rota bulunamadı.';
+          }
+        } catch (err) {
+          rotaBilgi.textContent = 'Rota servisine ulaşılamadı.';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

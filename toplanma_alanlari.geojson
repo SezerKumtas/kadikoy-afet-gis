@@ -1,0 +1,20 @@
+{
+"type": "FeatureCollection",
+"name": "toplanma_alanlari",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"xy_coordinate_resolution": 1e-05,
+"features": [
+{ "type": "Feature", "properties": { "fid": 1, "addr_neigh": null, "addr_stree": null, "amenity": null, "leisure": "park", "name": "Moda Sahil Parkı" }, "geometry": { "type": "Point", "coordinates": [ 29.02808, 40.9802 ] } },
+{ "type": "Feature", "properties": { "fid": 2, "addr_neigh": null, "addr_stree": null, "amenity": null, "leisure": "park", "name": "Çamlık Parkı" }, "geometry": { "type": "Point", "coordinates": [ 29.05129, 40.97359 ] } },
+{ "type": "Feature", "properties": { "fid": 3, "addr_neigh": "Osmanağa Mahallesi", "addr_stree": "Halitağa Caddesi", "amenity": "school", "leisure": null, "name": "Gazi Mustafa Kemal Paşa Ortaokulu" }, "geometry": { "type": "Point", "coordinates": [ 29.02969, 40.99301 ] } },
+{ "type": "Feature", "properties": { "fid": 4, "addr_neigh": "Caferağa Mahallesi", "addr_stree": "Dr. Esat Işık Caddesi", "amenity": "school", "leisure": null, "name": "Kadıköy Anadolu Lisesi" }, "geometry": { "type": "Point", "coordinates": [ 29.02993, 40.98197 ] } },
+{ "type": "Feature", "properties": { "fid": 5, "addr_neigh": null, "addr_stree": null, "amenity": "school", "leisure": null, "name": "Özel Saint-Joseph Fransız Lisesi" }, "geometry": { "type": "Point", "coordinates": [ 29.02821, 40.98277 ] } },
+{ "type": "Feature", "properties": { "fid": 6, "addr_neigh": "Fenerbahçe Mahallesi", "addr_stree": "Fener Kalamış Caddesi", "amenity": null, "leisure": "park", "name": "Behice Yazgan Parkı" }, "geometry": { "type": "Point", "coordinates": [ 29.04287, 40.9752 ] } },
+{ "type": "Feature", "properties": { "fid": 7, "addr_neigh": null, "addr_stree": null, "amenity": null, "leisure": "park", "name": "Çamlık Parkı" }, "geometry": { "type": "Point", "coordinates": [ 29.06799, 40.98966 ] } },
+{ "type": "Feature", "properties": { "fid": 8, "addr_neigh": null, "addr_stree": null, "amenity": "parking", "leisure": null, "name": "Kuşdili Otoparkı" }, "geometry": { "type": "Point", "coordinates": [ 29.03269, 40.98981 ] } },
+{ "type": "Feature", "properties": { "fid": 9, "addr_neigh": null, "addr_stree": null, "amenity": null, "leisure": "park", "name": "23 nisan çocuk parkı" }, "geometry": { "type": "Point", "coordinates": [ 29.03851, 40.98909 ] } },
+{ "type": "Feature", "properties": { "fid": 10, "addr_neigh": "Fenerbahçe", "addr_stree": "Dr. Faruk Ayanoğlu Caddesi", "amenity": "school", "leisure": null, "name": "Feneryolu Halk Eğitim Merkezi ve Akşam Sanat Okulu" }, "geometry": { "type": "Point", "coordinates": [ 29.0469, 40.97596 ] } },
+{ "type": "Feature", "properties": { "fid": 11, "addr_neigh": "Fenerbahçe Mahallesi", "addr_stree": "Gazi Mehmetçik Sokağı", "amenity": "school", "leisure": null, "name": "Nurettin Teksan Ortaokulu" }, "geometry": { "type": "Point", "coordinates": [ 29.04285, 40.97335 ] } },
+{ "type": "Feature", "properties": { "fid": 12, "addr_neigh": null, "addr_stree": null, "amenity": null, "leisure": "park", "name": "Moda Parkı" }, "geometry": { "type": "Point", "coordinates": [ 29.02129, 40.98096 ] } }
+]
+}
